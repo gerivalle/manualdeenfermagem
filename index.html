@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Triagem e Monitoramento de Enfermagem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            position: relative;
+            background-color: #fff;
+            margin: 5% auto;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 700px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .close-button {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: #94a3b8;
+            transition: color 0.2s ease;
+        }
+        .close-button:hover {
+            color: #1e293b;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .list-disc li strong {
+            color: #1e40af;
+        }
+        /* Corrigido para garantir a prioridade da cor branca */
+        .list-disc li .alarm-badge {
+            display: inline-block;
+            background-color: #ef4444; /* red-500 */
+            color: #fff; /* White text for contrast */
+            font-weight: bold;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px; /* Full rounded corners */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center p-4 min-h-screen">
+    <div class="w-full max-w-2xl bg-white p-6 rounded-3xl shadow-xl space-y-6 md:p-8">
+        <!-- Header -->
+        <header class="flex flex-col items-center text-center space-y-2">
+            <!-- Nurse Icon/Image -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-2 15a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4ZM12 4a8 8 0 1 1-8 8A8 8 0 0 1 12 4Zm-1 2h2v1h-2Zm0 2h2v1h-2Zm0 2h2v1h-2Zm0 2h2v1h-2Z"/>
+            </svg>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800">
+                Triagem e Monitoramento de Enfermagem
+            </h1>
+            <p class="text-gray-500 text-lg">
+                Manual de consulta rápida para condutas clínicas
+            </p>
+        </header>
+
+        <!-- Search Bar -->
+        <div class="relative mt-6">
+            <input type="text" id="searchInput" placeholder="Pesquisar por situação clínica..." class="w-full px-5 py-3 pr-12 text-gray-700 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300">
+            <svg xmlns="http://www.w3.org/2000/svg" class="absolute right-4 top-1/2 -translate-y-1/2 h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+        </div>
+
+        <!-- Clinical Situations List -->
+        <main id="situationsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Items will be dynamically generated here -->
+        </main>
+    </div>
+
+    <!-- Modal for Detailed Information -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <div id="modalContent" class="text-gray-800">
+                <!-- Modal content will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock data for clinical situations
+        const clinicalSituations = [
+            {
+                id: 1,
+                title: "Sintomas Respiratórios",
+                description: "Avaliação de tosse, dispneia e prostração.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Sintomas Respiratórios</h3>
+                    <p class="mb-4">Avaliar doenças de base, início dos sintomas, tipo de tosse (seca ou produtiva) e presença de dispneia. Piora quando deita? Parou de se alimentar? Tem edema de MMII? Usou algum medicamento?</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Conduta</strong>: Monitorar evolução dos sintomas. Se houver piora (febre persistente, falta de ar, dor torácica), agendar avaliação médica.</li>
+                        <li><strong>Monitoramento (Sintomas leves)</strong>: Higiene nasal com SF 0,9%, repouso relativo e uso correto de medicamentos.</li>
+                        <li><strong>Monitoramento (Sintomas moderados)</strong>: Acompanhamento ambulatorial com agendamento de intercorrência. Orientar monitoramento com oxímetro (saturação < 93% deve ser reavaliada).</li>
+                        <li><strong class="alarm-badge">Sinais de Alarme</strong>: Dificuldade respiratória, cianose, sonolência, confusão mental, piora súbita e dor torácica.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 2,
+                title: "Sintomas Urinários",
+                description: "Dor ao urinar, alteração de volume ou odor.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Sintomas Urinários</h3>
+                    <p class="mb-4">Avaliar se ITU de repetição ou DRC. Quando iniciou sintomas? Dor ou desconforto ao urinar? Alteração de volume urinário? Urina concentrada ou odor forte? Agitação, confusão ou prostração? Fez uso regular de medicamento?</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Conduta</strong>: Orientar aumento da ingesta hídrica. Se for caso de DRC, avaliar. Orientar não ficar longos períodos sem ir ao banheiro e realizar higiene adequada.</li>
+                        <li><strong>Observações</strong>: Sintomas tendem a melhorar após 48h do início do ATB. Em caso de disúria, pode-se associar analgésico simples.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 3,
+                title: "Alterações Pressóricas",
+                description: "Sintomas de hipertensão ou hipotensão.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Alterações Pressóricas</h3>
+                    <p class="mb-4">Avaliar se o paciente é previamente hipertenso e os últimos valores descritos no prontuário.</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Hipertensão</strong>: Avaliar uso correto de medicamentos. Não aferir pressão repetidamente. Orientar alimentação com menos sódio. Melhorar ingesta hídrica. Em caso de Cefaleia associada a elevação discreta de PA, orientar uso de analgésico.</li>
+                        <li><strong class="alarm-badge">Sinais de Alerta (Hiper)</strong>: PAS > 190, prostração, confusão mental, dor torácica, síncope, dispneia.</li>
+                        <li><strong>Hipotensão</strong>: Orientar levantar de forma tranquila, aumentar pontualmente sódio na alimentação. Elevar MMII. Melhorar ingesta hídrica.</li>
+                        <li><strong class="alarm-badge">Sinais de Alerta (Hipo)</strong>: PAS < 90, sonolência, prostração, desequilíbrio, anúria, edema de MMII ou face, taquicardia ou bradicardia.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 4,
+                title: "Prostração",
+                description: "Sintomas de prostração, febre ou alterações gripais.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Prostração</h3>
+                    <p class="mb-4">Avaliar início dos sintomas, se o paciente está se comunicando, aceitando alimentação e hidratação.</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Perguntas de Avaliação</strong>: Quantos dias de início? Está conversando? A respiração está normal? Aceita alimentação e hidratação normalmente? A urina está normal? Apresentou febre?</li>
+                        <li><strong>Conduta</strong>: Verificar urina e sintomas gripais (febre).</li>
+                        <li><strong class="alarm-badge">Sinal de Alerta</strong>: Se o paciente está dependente para AVDs após início de sintoma, é um sinal de alerta.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 5,
+                title: "Queda",
+                description: "Avaliação de queda e suas repercussões.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Queda</h3>
+                    <p class="mb-4">Questionar sobre o local da queda, se houve desmaio, bateu a cabeça, dor, ferida ou deformidade. Movimenta membro lesionado?</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Sem repercussão</strong>: Orientar uso de analgésicos simples e compressa fria no local. Observar se paciente apresenta leve perda de funcionalidade.</li>
+                        <li><strong class="alarm-badge">Com repercussão</strong>: Casos com TCE, FCC, perda de consciência, fraturas, hematomas devem ter sido avaliados em hospital. Soluço pode ser indicativo de piora, neste caso avaliação hospitalar imediata.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 6,
+                title: "Diarreia e Constipação",
+                description: "Avaliação de alterações gastrointestinais.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Diarreia e Constipação</h3>
+                    <p class="mb-4">Questionar sobre o início, frequência dos episódios e se há sangue ou muco nas fezes.</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Diarreia</strong>: Hidratação adequada, uso de medicamentos. Evitar alimentos gordurosos, frituras, leite e derivados. Avaliação médica se diarreia persistente, fezes escuras, dor abdominal intensa, sede excessiva, ou diminuição de volume urinário.</li>
+                        <li><strong>Constipação</strong>: Aumento da ingesta hídrica. Uso de coquetel laxativo. Se constipação < 3 dias, prescrever supositório de glicerina. Se > 4 dias, agendar consulta médica.</li>
+                        <li><strong class="alarm-badge">Sinais de Alerta (Constipação)</strong>: Dor abdominal ou lombar, confusão mental, febre, prostração.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 7,
+                title: "Vômitos",
+                description: "Manejo de episódios de náuseas ou vômitos.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Vômitos</h3>
+                    <p class="mb-4">Questionar sobre quando iniciou, quantos episódios e se comeu algo diferente do habitual.</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Conduta</strong>: Alimentação leve, evitando alimentos gordurosos. Líquidos em quantidades fracionadas. Prescrição de Ondansetrona.</li>
+                        <li><strong class="alarm-badge">Sinais de Alerta</strong>: Vômitos em jato, borráceos, dor abdominal, febre, prostração ou episódios que não cessam.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 8,
+                title: "Dor (Aguda e Crônica)",
+                description: "Manejo de dor leve a intensa.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Dor (Aguda e Crônica)</h3>
+                    <p class="mb-4">Avaliar o tipo de dor (leve, moderada, intensa), se é aguda ou crônica e uso de medicamentos.</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Dor Leve (Aguda)</strong>: Orientar uso de Dipirona 1g ou Paracetamol 500mg.</li>
+                        <li><strong>Dor Crônica</strong>: Uso de compressas frias (gelo) 4x ao dia durante 20 min. Em caso de agudização da dor, agendar avaliação médica.</li>
+                        <li><strong class="alarm-badge">Observação</strong>: Não usar AINES sem indicação médica.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 9,
+                title: "Confusão Mental / Agitação",
+                description: "Orientação para sintomas e sinais comuns.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Confusão Mental / Agitação</h3>
+                    <p class="mb-4">Quando associada a quadro infeccioso, orientar conforme diagnóstico. Pacientes com demências podem cursar com agitação, nestes casos orientar manejo não farmacológico e ambiente iluminado.</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong class="alarm-badge">Atenção</strong>: Pacientes que não respondem a manejo não farmacológico, agendar avaliação médica. Vigilância durante a noite para evitar quedas.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 10,
+                title: "Depressão / Ansiedade",
+                description: "Orientação para sintomas e sinais comuns.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Depressão e Ansiedade</h3>
+                    <p class="mb-4">Promover escuta ativa e acolhimento, e incentivar autocuidado e autonomia. Estimular vínculo familiar e comunitário.</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Sintomas Comuns (Depressão)</strong>: Apatia, tristeza persistente, perda de interesse, alteração no sono/apetite, fadiga.</li>
+                        <li><strong>Sintomas Comuns (Ansiedade)</strong>: Inquietação, tensão muscular, irritabilidade, taquicardia, medo excessivo.</li>
+                        <li><strong>Durante a ligação tenha atenção</strong>:
+                            <ul class="list-disc list-inside ml-6 space-y-1">
+                                <li>Promover escuta ativa e acolhimento.</li>
+                                <li>Demonstrar empatia e respeito, validando os sentimentos do paciente.</li>
+                                <li>Estabelecer rotina estruturada: Atividades diárias, horários regulares de sono e alimentação reduzem incertezas e promovem segurança.</li>
+                                <li>Incentivar o autocuidado e a autonomia.</li>
+                                <li>Estimular vínculo familiar e comunitário.</li>
+                            </ul>
+                        </li>
+                        <li><strong class="alarm-badge">Sinais de Risco</strong>: Ideação suicida, recusa alimentar ou verbalizações de desesperança devem ser prontamente relatadas à equipe.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 11,
+                title: "Alterações Oftalmológicas",
+                description: "Queixa de hiperemia, dor ou secreção ocular.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Alterações Oftalmológicas</h3>
+                    <p class="mb-4">Questionar sobre quando ocorreu a queixa, se há dor, hiperemia, rompimento de vasos ou corpo estranho. Há presença de secreção?</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Conduta</strong>: Orientar limpeza com soro fisiológico abundante. Uso correto de medicamentos prescritos.</li>
+                        <li><strong>Observação</strong>: Em caso de derrame ocular e paciente HAS, verificar controle pressórico.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 12,
+                title: "Exames Alterados",
+                description: "Manejo de resultados fora da faixa de referência.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Exames Alterados</h3>
+                    <p class="mb-4">Sempre correlacionar o resultado com o histórico de saúde do paciente e com a clínica atual. Importante monitorar o estado de saúde do paciente.</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Alterações Agudas</strong>: Avaliar o prontuário e comparar com resultado de exame anterior. Se paciente sintomático e sem propedêutica, agendar avaliação médica.</li>
+                        <li><strong>Urocultura</strong>: Se microorganismo resistente ao ATB, agendar avaliação médica para manejo.</li>
+                        <li><strong>Urina Rotina</strong>: Avaliar nitrito, piócitos e hemácias. Se positivo, encaminhar para o médico do PC, sempre que o paciente apresentar sintomas. Pacientes assintomáticos devem ser encaminhados ao MR.</li>
+                        <li><strong>Tomografias</strong>: Sem laudo, avaliar a queixa e se há urgência. Com laudo, se alterações agudas, agendar avaliação médica.</li>
+                        <li><strong>Raio-X</strong>: Se o paciente já recebeu tratamento e está assintomático, encaminhar para o MR. Em caso de persistência de sintomas ou para definição de tratamento, agendar avaliação médica.</li>
+                        <li><strong>Função Renal</strong>: Pacientes com DRC têm valores fora da referência, sempre avaliar o último resultado. Demais pacientes, alterações significativas e sintomáticos, agendar avaliação médica.</li>
+                        <li><strong>Exames Laboratoriais (Hemograma, PCR, Íons)</strong>: Resultados sempre devem ser avaliados e correlacionados com a clínica do paciente.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 13,
+                title: "Protocolo de Medicamentos",
+                description: "Guia rápido para medicamentos comuns.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Protocolo de Medicamentos</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Dipirona</strong>: Indicado para dor ou febre. <strong>Prescrição</strong>: Dipirona 1g (1cx), tomar 01 cp via oral até de 6/6h.</li>
+                        <li><strong>Supositório de Glicerina</strong>: Indicado para constipação < 3 dias. <strong>Prescrição</strong>: Introduzir por via retal 01 supositório a cada 24h.</li>
+                        <li><strong>Muvinlax</strong>: Indicado para constipação. <strong>Prescrição</strong>: Diluir 2 sachês em cerca de 200ml de água e ofertar pela manhã.</li>
+                        <li><strong>Loratadina</strong>: Indicado para tosse seca, coriza. <strong>Prescrição</strong>: Tomar 01 cp via oral de 24/24h de 3 a 5 dias.</li>
+                        <li><strong>Paracetamol</strong>: Alternativa para alergia a Dipirona. <strong>Prescrição</strong>: Paracetamol 500mg, tomar 01 cp via oral de 6/6h.</li>
+                        <li><strong>Sais de Reidratação</strong>: Indicado para desidratação leve. <strong>Prescrição</strong>: Diluir 1 sachê em água filtrada. Tomar ao longo do dia.</li>
+                        <li><strong>Ondansetrona</strong>: Indicado para náuseas ou vômitos. <strong>Prescrição</strong>: Cloridrato de ondansetrona 8mg, usar 01 cp via oral até de 8/8h.</li>
+                        <li><strong>Solução Fisiológica</strong>: Indicado para congestão nasal. <strong>Prescrição</strong>: Aplicar 02 jatos em cada narina 4x ao dia ou conforme necessidade.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 14,
+                title: "Dor torácica",
+                description: "Avaliação de dor no peito e condutas.",
+                conduct: `
+                    <h3 class="text-2xl font-bold mb-4">Conduta para Dor Torácica</h3>
+                    <p class="mb-4">Quando iniciou? Como é a dor? Piora quando deita ou melhora quando anda? Sente falta de ar? Dura quanto tempo? Realizou alguma atividade física intensa?</p>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong class="alarm-badge">Sinais de Alerta</strong>: Dor torácica com duração prolongada, falta de ar e outros sintomas associados devem ser avaliados por um médico imediatamente.</li>
+                    </ul>
+                `
+            }
+        ];
+
+        // Get DOM elements
+        const searchInput = document.getElementById('searchInput');
+        const situationsList = document.getElementById('situationsList');
+        const modal = document.getElementById('modal');
+        const modalContent = document.getElementById('modalContent');
+        const closeButton = document.querySelector('.close-button');
+
+        // Drag and Drop variables
+        let draggedItem = null;
+
+        // Function to render the list of situations
+        function renderSituations(list) {
+            situationsList.innerHTML = ''; // Clear existing list
+            if (list.length === 0) {
+                situationsList.innerHTML = '<p class="text-center text-gray-500">Nenhum resultado encontrado.</p>';
+                return;
+            }
+
+            list.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card bg-white p-6 rounded-xl shadow-md cursor-pointer border border-gray-200 transition-transform duration-200 ease-in-out hover:shadow-lg';
+                card.innerHTML = `
+                    <h2 class="text-xl font-semibold text-blue-800">${item.title}</h2>
+                    <p class="text-gray-500 mt-2">${item.description}</p>
+                `;
+                // Add drag-and-drop attributes
+                card.setAttribute('draggable', true);
+                card.dataset.id = item.id;
+                
+                card.addEventListener('click', () => showModal(item));
+                
+                // Drag and Drop Events
+                card.addEventListener('dragstart', (e) => {
+                    draggedItem = e.target;
+                    setTimeout(() => {
+                        e.target.style.opacity = '0.5';
+                    }, 0);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', e.target.dataset.id);
+                });
+
+                card.addEventListener('dragend', () => {
+                    draggedItem.style.opacity = '1';
+                    draggedItem = null;
+                });
+
+                card.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (e.target.closest('.card') && e.target.closest('.card') !== draggedItem) {
+                        const dropTarget = e.target.closest('.card');
+                        const rect = dropTarget.getBoundingClientRect();
+                        const offset = e.clientY - rect.top;
+
+                        if (offset > rect.height / 2) {
+                            situationsList.insertBefore(draggedItem, dropTarget.nextSibling);
+                        } else {
+                            situationsList.insertBefore(draggedItem, dropTarget);
+                        }
+                    }
+                });
+
+                card.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    // Update the order in the array to persist the change
+                    const newOrder = Array.from(situationsList.children).map(card => parseInt(card.dataset.id));
+                    const sortedSituations = newOrder.map(id => clinicalSituations.find(item => item.id === id));
+                    // This is a simple way to "update" the global array for this session
+                    clinicalSituations.length = 0;
+                    clinicalSituations.push(...sortedSituations);
+                    // Filter again to make sure search works with new order
+                    filterSituations();
+                });
+
+                situationsList.appendChild(card);
+            });
+        }
+
+        // Function to filter situations based on search input
+        function filterSituations() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const filteredList = clinicalSituations.filter(item =>
+                item.title.toLowerCase().includes(searchTerm) ||
+                item.description.toLowerCase().includes(searchTerm) ||
+                item.conduct.toLowerCase().includes(searchTerm)
+            );
+            renderSituations(filteredList);
+        }
+
+        // Function to show the modal with detailed information
+        function showModal(item) {
+            modalContent.innerHTML = item.conduct;
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Function to hide the modal
+        function hideModal() {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Add event listeners
+        searchInput.addEventListener('keyup', filterSituations);
+        closeButton.addEventListener('click', hideModal);
+
+        // Hide modal when clicking outside
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                hideModal();
+            }
+        });
+
+        // Initial render of all situations
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSituations(clinicalSituations);
+        });
+    </script>
+</body>
+</html>
